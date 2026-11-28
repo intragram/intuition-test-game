@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090d">
+<meta name="description" content="A minimalist intuition number-guessing game.">
+<link rel="manifest" href="manifest.json">
+<title>Intuition Cards</title>
+<style>
+:root{color-scheme:dark;--bg:#08090d;--panel:#292929;--navy:#172c50;--gold:#bda45b;--muted:#aaa;--green:#18a65b}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:#f5f5f5;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+main{width:min(100%,620px);margin:auto;padding:24px 18px calc(35px + env(safe-area-inset-bottom))}
+header{text-align:center;margin-bottom:20px}h1{font-size:25px;letter-spacing:3px;margin:0 0 5px;font-weight:750}.subtitle{color:#999;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 20px}.stat{background:var(--panel);border-radius:18px;padding:13px 7px;text-align:center}.stat span{display:block;color:#aaa;font-size:13px}.stat strong{display:block;font-size:30px;line-height:1.35}
+#message{text-align:center;font-size:16px;font-weight:600;min-height:48px;display:grid;place-items:center;margin:8px 0 12px}
+.deck-wrap{display:flex;justify-content:center;margin:6px 0 12px}.deck-frame{background:#242424;padding:8px;border-radius:22px;width:min(62vw,250px);box-shadow:0 8px 24px #0008}
+.card-scene{perspective:1100px;min-height:220px}
+.card{cursor:pointer;position:relative;width:100%;min-height:220px;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.2,.75,.2,1);border-radius:22px}
+.card.flipped{transform:rotateY(180deg)}
+.card-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--navy);border:3px solid var(--gold);border-radius:22px;padding:16px 12px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;overflow:hidden}
+.card-back{transform:rotateY(180deg);background:linear-gradient(145deg,#1b3155,#101e36);box-shadow:inset 0 0 30px #bda45b22}
+.card-number{font-size:clamp(58px,17vw,86px);line-height:1;font-weight:800;color:#fff;text-shadow:0 0 24px #bda45b66;font-variant-numeric:tabular-nums}.revealed-grid{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;width:100%;max-height:100px;overflow:hidden}.revealed-tile{display:grid;place-items:center;min-width:34px;min-height:38px;padding:3px 7px;border:1.5px solid var(--gold);border-radius:8px;background:#0f203c;color:#fff;font-size:clamp(19px,5vw,30px);font-weight:800;box-shadow:0 0 10px #bda45b22}
+.card-back .deck-label{margin-top:5px}
+.card-back .hidden-label{margin-bottom:5px}
+@keyframes goldPulse{0%,100%{box-shadow:0 0 0 #bda45b00}50%{box-shadow:0 0 32px #bda45b66}}
+.card.flipped .card-back{animation:goldPulse 1.1s ease-in-out .45s 1}
+@media(max-width:380px){.card-scene,.card{min-height:200px}}
+.deck-label{color:#d8c991;letter-spacing:2px;font-size:16px}.sparkle{font-size:58px;line-height:1.05;color:#fff}.range-label{font-size:20px;letter-spacing:2px}.hidden-label{color:#d8c991;font-size:16px;font-weight:600}
+.timer{text-align:center;font-size:64px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;margin:0 0 12px}.track{height:9px;background:#242424;border-radius:99px;overflow:hidden}.bar{height:100%;width:100%;background:var(--green);transition:width .08s linear}.timer-caption{text-align:center;color:#aaa;margin:10px 0 24px}
+.controls{display:flex;gap:10px;align-items:stretch}button{border:0;border-radius:17px;padding:0 22px;font-size:17px;font-weight:700;color:white;background:#2865c4;min-height:62px}button:disabled{opacity:.35}.secondary{background:#292929;border:1px solid #444;min-height:56px;flex:1}.actions{display:flex;gap:10px;margin-top:18px}.prompt{text-align:center;font-weight:600;margin:18px 0 0}.settings{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}.setting{background:#202020;border-radius:14px;padding:12px}.setting label{display:flex;align-items:center;justify-content:space-between;color:#ccc;font-size:14px}.setting select{margin-top:8px;width:100%;background:#303030;color:white;border:1px solid #555;border-radius:9px;padding:9px}.switch{accent-color:var(--gold);width:19px;height:19px}
+.number-pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px;max-height:170px;overflow-y:auto;padding:2px}.number-btn{min-height:38px;padding:4px 2px;border-radius:10px;background:#252525;border:1px solid #444;font-size:15px}.number-btn.selected{background:#172c50;border:2px solid var(--gold);color:#fff}.number-btn:disabled{opacity:.35}.level-panel{background:#202020;border:1px solid #383838;border-radius:16px;padding:14px;margin-top:20px}
+.level-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;color:#eee}
+.level-heading span{color:var(--gold);font-size:12px}
+.level-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:13px}
+.level-btn{min-height:48px;padding:5px 2px;border-radius:11px;background:#303030;border:1px solid #4a4a4a;font-size:14px}
+.level-btn.selected{background:#172c50;border:2px solid var(--gold);color:#fff}
+.level-btn.locked{opacity:.35;filter:grayscale(1)}
+.level-btn.completed{border-color:#18a65b;color:#76d59b}
+.level-note{color:#999;font-size:12px;line-height:1.45;margin-top:12px}
+.history{margin-top:22px;border-top:1px solid #333;padding-top:16px}.history h2{font-size:15px;color:#aaa;margin:0 0 10px}.history-row{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid #222;color:#ddd;font-size:14px}.good{color:#4acb83}.bad{color:#e68a82}
+@media(max-width:380px){main{padding:12px 12px 24px}.card{min-height:200px}.card-scene{min-height:200px}.timer{font-size:48px}button{padding:0 16px}}
+/* Compact layout while the on-screen keyboard is open on a phone */
+@media(max-height:650px){
+ main{padding-top:7px;padding-bottom:10px}
+ header{margin-bottom:7px}
+ h1{font-size:19px;letter-spacing:2px}
+ .subtitle{font-size:11px}
+ .stats{gap:6px;margin:7px 0 8px}
+ .stat{padding:5px 4px;border-radius:12px}
+ .stat span{font-size:10px}
+ .stat strong{font-size:21px}
+ #message{font-size:12px;min-height:28px;margin:2px 0 4px}
+ .deck-wrap{margin:3px 0 5px}
+ .deck-frame{width:min(48vw,185px);padding:5px;border-radius:16px}
+ .card-scene,.card{min-height:145px}
+ .card-face{padding:8px 7px;border-width:2px;border-radius:15px}
+ .deck-label,.hidden-label{font-size:10px;letter-spacing:1px}
+ .sparkle{font-size:35px}
+ .range-label{font-size:13px}
+ .card-number{font-size:55px}
+ .timer{font-size:38px;margin:0 0 4px}
+ .track{height:5px}
+ .timer-caption{font-size:10px;margin:4px 0 8px}
+ .controls{gap:6px}
+ .guess-input{padding:10px 7px;font-size:16px}
+ .controls button{min-height:44px;padding:0 13px;font-size:14px}
+ .prompt{font-size:11px;margin:6px 0 0}
+ .actions{gap:6px;margin-top:7px}
+ .secondary{min-height:38px;font-size:12px}
+ .settings{gap:6px;margin:8px 0}
+ .setting{padding:7px}
+ .setting label{font-size:11px}
+ .setting select{padding:5px;margin-top:4px}
+ .level-panel{padding:8px;margin-top:8px}
+ .level-grid{gap:4px;margin-top:7px}
+ .level-btn{min-height:32px;font-size:11px}
+ .level-note{font-size:10px;margin-top:6px}
+ .history{margin-top:8px;padding-top:7px}
+}
+
+/* One-screen phone layout: keep the complete game visible without scrolling */
+html,body{height:100%;overflow:hidden}
+main{height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:0;padding:5px 10px calc(5px + env(safe-area-inset-bottom))}
+header{margin:0 0 3px}
+h1{font-size:18px;letter-spacing:2px;margin:0}
+.subtitle{font-size:10px}
+.stats{gap:6px;margin:4px 0 4px}
+.stat{padding:4px 5px;border-radius:10px}
+.stat span{font-size:10px}
+.stat strong{font-size:20px}
+#message{font-size:12px;min-height:27px;margin:1px 0 3px;line-height:1.15}
+.deck-wrap{margin:2px 0 4px}
+.deck-frame{width:min(38vw,155px);padding:4px;border-radius:14px}
+.card-scene,.card{min-height:125px}
+.card-face{padding:6px;border-width:2px;border-radius:12px}
+.deck-label,.hidden-label{font-size:9px;letter-spacing:1px}
+.sparkle{font-size:28px}
+.range-label{font-size:12px}
+.card-number{font-size:42px}.revealed-grid{gap:3px;max-height:75px}.revealed-tile{min-width:27px;min-height:29px;padding:2px 4px;font-size:18px}
+.timer{font-size:34px;line-height:1;margin:0 0 3px}
+.track{height:5px}
+.timer-caption{font-size:10px;margin:3px 0 5px}
+.controls{gap:0}
+.controls .guess-submit{width:100%;min-height:39px;padding:4px 12px;font-size:14px;border-radius:11px}
+.prompt{font-size:11px;line-height:1.15;margin:4px 0 4px}
+.number-pad{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:0 auto 3px;max-height:none;overflow:visible;padding:0;width:100%}
+.number-btn{min-height:25px;padding:1px 0;border-radius:7px;font-size:11px}
+.actions{gap:6px;margin:2px 0}
+.secondary{min-height:32px;font-size:11px;border-radius:9px}
+.settings{gap:5px;margin:2px 0}
+.setting{padding:4px 6px;border-radius:8px}
+.setting label{font-size:10px}
+.setting select{padding:3px 5px;margin-top:2px;font-size:11px}
+.switch{width:14px;height:14px}
+.level-panel{padding:5px 7px;margin-top:2px;border-radius:9px}
+.level-heading{font-size:10px}
+.level-heading span{font-size:9px}
+.level-grid{gap:3px;margin-top:4px}
+.level-btn{min-height:23px;font-size:9px;border-radius:6px}
+.level-note{font-size:9px;line-height:1.15;margin-top:4px}
+.history{margin-top:4px;padding-top:4px;min-height:0;overflow:hidden}
+.history h2{font-size:10px;margin:0 0 2px}
+.history-row{padding:2px 1px;font-size:9px}
+@media(max-width:420px){
+ main{padding-left:7px;padding-right:7px}
+ .number-pad{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+ .number-btn{min-height:27px;font-size:10px;padding:1px 0}
+ .deck-frame{width:min(34vw,135px)}
+ .card-scene,.card{min-height:112px}
+ .card-number{font-size:38px}
+}
+@media(max-height:850px){
+ .number-btn{min-height:24px}
+ .number-pad{gap:3px}
+ .deck-frame{width:min(32vw,125px)}
+ .card-scene,.card{min-height:100px}
+ .card-number{font-size:34px}.revealed-grid{gap:2px;max-height:60px}.revealed-tile{min-width:22px;min-height:25px;padding:1px 3px;font-size:14px}
+ .settings{margin:2px 0}
+ .level-note{display:none}
+ .history{display:none}
+}
+
+
+/* Wide gold-trimmed selection card matching the supplied reference */
+.controls .guess-submit{width:100%;min-height:112px;padding:12px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:#172c50;border:3px solid #bda45b;border-radius:24px;box-shadow:0 5px 0 #242424;color:#fff;white-space:normal}
+.guess-values{display:block;width:100%;font-size:clamp(22px,6.5vw,42px);font-weight:800;line-height:1.2;letter-spacing:1px;overflow-wrap:anywhere}
+.guess-action{display:block;color:#d8c991;font-size:clamp(12px,3.5vw,20px);font-weight:500;letter-spacing:1px}
+.controls .guess-submit:disabled{opacity:1;background:#172c50;color:#888;border-color:#75683e;box-shadow:0 5px 0 #242424}
+.controls .guess-submit:disabled .guess-values{color:#b8b8b8}
+.controls .guess-submit:disabled .guess-action{color:#a9975e}
+@media(max-height:850px){.controls .guess-submit{min-height:74px;padding:6px 10px;border-radius:17px;border-width:2px;gap:3px}.guess-values{font-size:clamp(18px,5.4vw,30px)}.guess-action{font-size:11px}}
+
+
+/* Balanced full-screen layout: use the available height without shrinking controls excessively */
+html,body{width:100%;height:100%;min-height:0;overflow:hidden}
+main{
+ width:min(100%,620px);height:100dvh;min-height:0;overflow:hidden;
+ display:flex;flex-direction:column;justify-content:space-between;
+ gap:2px;padding:5px 9px calc(5px + env(safe-area-inset-bottom));
+}
+header{flex:0 0 auto;margin:0 0 2px}
+h1{font-size:clamp(17px,4.6vw,21px);letter-spacing:1.6px;margin:0 0 1px}
+.subtitle{font-size:clamp(9px,2.6vw,11px);line-height:1.15}
+.stats{flex:0 0 auto;gap:6px;margin:2px 0}
+.stat{padding:5px 4px;border-radius:11px}
+.stat span{font-size:clamp(9px,2.5vw,11px)}
+.stat strong{font-size:clamp(19px,5.2vw,24px);line-height:1.25}
+#message{flex:0 0 auto;font-size:clamp(11px,3vw,13px);line-height:1.15;min-height:22px;margin:1px 0}
+.deck-wrap{flex:0 1 auto;margin:1px 0 2px}
+.deck-frame{width:min(31vw,122px);padding:4px;border-radius:14px}
+.card-scene,.card{min-height:96px}
+.card-face{padding:5px;border-width:2px;border-radius:11px}
+.deck-label,.hidden-label{font-size:9px;letter-spacing:.8px}
+.sparkle{font-size:26px}
+.range-label{font-size:11px}
+.card-number{font-size:34px}
+.revealed-grid{gap:2px;max-height:58px}
+.revealed-tile{min-width:22px;min-height:24px;padding:1px 3px;font-size:14px}
+.timer{flex:0 0 auto;font-size:clamp(32px,8vw,40px);line-height:1;margin:0 0 2px}
+.track{flex:0 0 auto;height:5px}
+.timer-caption{flex:0 0 auto;font-size:10px;margin:2px 0 3px}
+.controls{flex:0 0 auto;margin:1px 0}
+.controls .guess-submit{
+ width:100%;min-height:58px;padding:5px 9px;gap:2px;
+ border-radius:16px;border-width:2px;box-shadow:0 3px 0 #242424;
+}
+.guess-values{font-size:clamp(18px,5vw,27px);line-height:1.08;letter-spacing:.4px}
+.guess-action{font-size:clamp(9px,2.5vw,11px);letter-spacing:.8px;line-height:1}
+.prompt{flex:0 0 auto;font-size:clamp(9px,2.6vw,11px);line-height:1.1;margin:2px 0}
+.number-pad{
+ flex:0 0 auto;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));
+ gap:3px;margin:1px 0 2px;max-height:none;overflow:visible;padding:0;width:100%;
+}
+.number-btn{min-height:clamp(22px,3.7vh,29px);padding:1px 0;border-radius:6px;font-size:clamp(9px,2.5vw,11px)}
+.actions{flex:0 0 auto;gap:6px;margin:2px 0}
+.secondary{min-height:clamp(30px,4.5vh,38px);font-size:clamp(10px,2.7vw,12px);border-radius:9px}
+.settings{flex:0 0 auto;gap:6px;margin:2px 0}
+.setting{padding:5px 7px;border-radius:9px}
+.setting label{font-size:clamp(9px,2.5vw,11px)}
+.setting select{padding:4px 6px;margin-top:2px;font-size:11px}
+.switch{width:14px;height:14px}
+.level-panel{flex:0 0 auto;padding:6px 8px;margin:2px 0 0;border-radius:10px}
+.level-heading{font-size:clamp(9px,2.5vw,11px);line-height:1.15}
+.level-heading span{font-size:clamp(8px,2.2vw,10px)}
+.level-grid{gap:4px;margin-top:5px}
+.level-btn{min-height:clamp(25px,4vh,31px);padding:2px;border-radius:7px;font-size:clamp(9px,2.5vw,11px)}
+.level-note,.history{display:none}
+@media(max-height:760px){
+ main{gap:1px;padding-top:3px;padding-bottom:calc(3px + env(safe-area-inset-bottom))}
+ .deck-frame{width:min(29vw,112px)}
+ .card-scene,.card{min-height:84px}
+ .controls .guess-submit{min-height:52px}
+ .number-btn{min-height:clamp(21px,3.5vh,26px)}
+ .secondary{min-height:29px}
+ .setting{padding:4px 6px}
+ .level-panel{padding:5px 7px}
+ .level-btn{min-height:24px}
+}
+@media(max-width:360px){
+ main{padding-left:5px;padding-right:5px}
+ .number-pad{gap:2px}
+ .number-btn{font-size:8px}
+ .level-grid{gap:2px}
+ .level-btn{font-size:8px}
+}
+
+
+/* Final revealed-card layout: all numbers visible and centered at every level */
+#message{width:100%;max-width:100%;padding:0 5px;white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.15}
+.deck-wrap{width:100%;flex:0 0 auto;display:flex;justify-content:center;align-items:center;margin:3px 0 4px}
+.deck-frame{width:min(43vw,176px);padding:4px;border-radius:17px}
+.card-scene,.card{width:100%;min-height:154px;height:154px}
+.card-face{padding:8px 7px;border-radius:14px}
+.card-back{justify-content:center;gap:7px}
+.card-back .deck-label{flex:0 0 auto;margin:0;text-align:center;font-size:clamp(9px,2.8vw,12px);line-height:1.15}
+.revealed-grid{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ align-content:center;justify-items:center;align-items:center;
+ flex:1 1 auto;width:100%;max-height:none;min-height:0;overflow:visible;
+ gap:5px;padding:0 3px;
+}
+.revealed-tile{
+ display:grid;place-items:center;width:100%;min-width:0;min-height:clamp(27px,7vw,39px);
+ padding:2px 3px;border:2px solid var(--gold);border-radius:10px;
+ background:#0f203c;color:#fff;font-size:clamp(16px,4.6vw,25px);
+ line-height:1;font-weight:800;white-space:nowrap;
+}
+.revealed-grid:has(.revealed-tile:only-child){grid-template-columns:1fr}
+.revealed-grid:has(.revealed-tile:only-child) .revealed-tile{width:auto;min-width:54px;min-height:48px;padding:4px 12px;font-size:clamp(25px,7vw,38px);justify-self:center;align-self:center}
+@media(max-height:760px){
+ .deck-frame{width:min(40vw,155px)}
+ .card-scene,.card{min-height:138px;height:138px}
+ .revealed-grid{gap:4px}
+ .revealed-tile{min-height:27px;font-size:clamp(15px,4.2vw,22px)}
+}
+@media(max-height:650px){
+ .deck-frame{width:min(36vw,135px)}
+ .card-scene,.card{min-height:120px;height:120px}
+ .card-face{padding:6px}
+ .revealed-grid{gap:3px}
+ .revealed-tile{min-height:23px;font-size:14px;border-radius:7px}
+ .revealed-grid:has(.revealed-tile:only-child) .revealed-tile{min-width:44px;min-height:40px;font-size:28px}
+}
+
+
+/* Fit the level selector into the same visible screen as the number pad */
+main{height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;gap:0;padding:3px 8px calc(3px + env(safe-area-inset-bottom))}
+header{margin:0 0 2px}
+h1{font-size:clamp(16px,4.2vw,20px);line-height:1.05}
+.subtitle{font-size:9px}
+.stats{margin:2px 0;gap:5px}
+.stat{padding:4px 3px}
+.stat span{font-size:9px}
+.stat strong{font-size:19px}
+#message{min-height:19px;font-size:11px;line-height:1.1;margin:2px 0}
+.deck-wrap{margin:2px 0}
+.deck-frame{width:min(34vw,132px);padding:4px}
+.card-scene,.card{height:118px;min-height:118px}
+.card-face{padding:6px}
+.deck-label,.hidden-label{font-size:8px}
+.sparkle{font-size:24px}
+.range-label{font-size:10px}
+.timer{font-size:32px;margin:0 0 2px}
+.track{height:4px}
+.timer-caption{font-size:9px;margin:2px 0}
+.controls{margin:2px 0}
+.controls .guess-submit{min-height:51px;padding:4px 8px;gap:2px;border-radius:14px}
+.guess-values{font-size:clamp(17px,4.7vw,25px)}
+.guess-action{font-size:9px}
+.prompt{font-size:9px;line-height:1.05;margin:2px 0}
+.number-pad{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin:2px 0;width:100%;overflow:visible;max-height:none}
+.number-btn{min-height:clamp(25px,3.1vh,34px);font-size:clamp(9px,2.4vw,11px);padding:0;border-radius:6px}
+.actions{margin:2px 0;gap:5px}
+.secondary{min-height:30px;font-size:10px}
+.settings{margin:2px 0;gap:5px}
+.setting{padding:4px 6px}
+.setting label{font-size:9px}
+.setting select{padding:3px 5px;font-size:10px}
+.switch{width:13px;height:13px}
+.level-panel{display:block;flex:0 0 auto;margin:3px 0 0;padding:5px 7px;border-radius:9px}
+.level-heading{font-size:10px;line-height:1.1}
+.level-heading span{font-size:8px}
+.level-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin-top:4px}
+.level-btn{min-height:27px;font-size:9px;padding:1px;border-radius:6px}
+.level-note,.history{display:none}
+@media(max-height:760px){
+ main{padding-top:2px;padding-bottom:2px}
+ .deck-frame{width:min(30vw,112px)}
+ .card-scene,.card{height:100px;min-height:100px}
+ .controls .guess-submit{min-height:45px}
+ .number-btn{min-height:23px}
+ .secondary{min-height:26px}
+ .setting{padding:3px 5px}
+ .level-btn{min-height:23px}
+}
+@media(max-width:360px){
+ main{padding-left:5px;padding-right:5px}
+ .number-pad{gap:2px}
+ .number-btn{font-size:8px}
+ .level-grid{gap:2px}
+ .level-btn{font-size:8px}
+}
+
+</style>
+</head>
+<body>
+<main>
+<header><h1>INTUITION CARDS</h1><div class="subtitle">Trust your instinct. Beat your best streak.</div></header>
+<section class="stats">
+ <div class="stat"><span>Streak</span><strong id="streak">0</strong></div>
+ <div class="stat"><span>Best streak</span><strong id="best">0</strong></div>
+ <div class="stat"><span>Time limit</span><strong id="limit">10s</strong></div>
+</section>
+<div id="message" aria-live="polite">Your card is ready. Focus on your first impression.</div>
+<div class="deck-wrap"><div class="deck-frame"><div class="card-scene"><div class="card" id="playingCard">
+ <div class="card-face card-front">
+  <div class="deck-label">INTUITION DECK</div><div class="sparkle">✦</div><div class="range-label" id="cardRange">1 – 58</div><div class="hidden-label">NUMBER HIDDEN</div>
+ </div>
+ <div class="card-face card-back">
+  <div class="deck-label">TRUST YOUR INTUITION</div><div class="revealed-grid" id="revealedNumber"><span class="revealed-tile">?</span></div>
+ </div>
+</div></div></div></div>
+<div class="timer" id="timer">10.0</div><div class="track"><div class="bar" id="bar"></div></div><div class="timer-caption">seconds remaining</div>
+<div class="controls"><button id="guessBtn" class="guess-submit" aria-label="Submit selected numbers"><span class="guess-values">SELECT NUMBERS</span><span class="guess-action">TAP TO SUBMIT</span></button></div>
+<div class="prompt" id="guessPrompt">Tap a number below, then press Guess.</div>
+<div class="number-pad" id="numberPad" aria-label="Number buttons"></div>
+<div class="actions"><button class="secondary" id="nextBtn" disabled>Next card</button><button class="secondary" id="restartBtn">Restart game</button></div>
+<section class="settings">
+ <div class="setting"><label for="range">Number range</label><select id="range"><option>10</option><option>20</option><option>45</option><option>49</option><option>55</option><option selected>58</option></select></div>
+ <div class="setting"><label for="sound">Sound <input class="switch" id="sound" type="checkbox" checked></label><label for="vibration" style="margin-top:10px">Vibration <input class="switch" id="vibration" type="checkbox" checked></label></div>
+</section>
+<section class="level-panel">
+ <div class="level-heading"><strong>DIFFICULTY LEVEL</strong><span id="unlockStatus">Level 1 unlocked</span></div>
+ <div class="level-grid" id="levelGrid"></div>
+ <div class="level-note">Complete a level by guessing the secret number to unlock the next level. Each level gives you that many guesses.</div>
+</section>
+<section class="history"><h2>Round history</h2><div id="history"><div style="color:#777;font-size:14px">No guesses yet.</div></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let range=58,secretNumbers=[],streak=0,best=Number(localStorage.getItem('ic-best')||0),limit=30,remaining=30,started=0,raf=0,active=false,rounds=[];
+let unlockByRange={};
+try{unlockByRange=JSON.parse(localStorage.getItem('ic-unlocks-by-range')||'{}')||{}}catch(e){unlockByRange={}}
+let currentLevel=1,selectedPicks=[];
+function getUnlocked(){return Math.max(1,Math.min(6,Number(unlockByRange[String(range)]||1)))}
+function saveUnlocked(level){unlockByRange[String(range)]=level;localStorage.setItem('ic-unlocks-by-range',JSON.stringify(unlockByRange));}
+function levelTime(){return 20+currentLevel*10;}
+$('best').textContent=best;
+
+function choose(){
+ secretNumbers=[];
+ while(secretNumbers.length<currentLevel){
+  const n=Math.floor(Math.random()*range)+1;
+  if(!secretNumbers.includes(n))secretNumbers.push(n);
+ }
+}
+function buzz(pattern=35){if($('vibration').checked&&navigator.vibrate)navigator.vibrate(pattern)}
+function beep(freq=660){if(!$('sound').checked)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(.08,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.16);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.17);o.onended=()=>c.close()}catch(e){}}
+function paint(){
+ $('streak').textContent=streak;$('best').textContent=best;$('limit').textContent=levelTime()+'s';
+ $('cardRange').textContent=`1 – ${range}`;
+ $('guessPrompt').textContent=`Level ${currentLevel}: tap exactly ${currentLevel} different number${currentLevel===1?'':'s'}, then press Guess.`;
+ renderNumberPad();
+ const unlockedLevel=getUnlocked();
+ $('unlockStatus').textContent=`Range 1–${range}: Level ${unlockedLevel} ${unlockedLevel===6?'max unlocked':'unlocked'}`;
+ renderLevels();
+}
+function renderNumberPad(){
+ const pad=$('numberPad');pad.innerHTML='';
+ $('guessBtn').disabled=!active||selectedPicks.length!==currentLevel;
+ $('guessBtn').innerHTML='<span class="guess-values">'+(selectedPicks.length ? [...selectedPicks].sort((a,b)=>a-b).join('  ·  ') : `SELECT ${currentLevel} NUMBER${currentLevel===1?'':'S'}`)+'</span><span class="guess-action">TAP TO SUBMIT</span>';
+ for(let n=1;n<=range;n++){
+  const b=document.createElement('button');b.type='button';b.className='number-btn'+(selectedPicks.includes(n)?' selected':'');
+  b.textContent=n;b.disabled=!active||(selectedPicks.length>=currentLevel&&!selectedPicks.includes(n));
+  b.setAttribute('aria-pressed',selectedPicks.includes(n)?'true':'false');
+  b.addEventListener('click',()=>{
+   if(!active)return;
+   if(selectedPicks.includes(n))selectedPicks=selectedPicks.filter(x=>x!==n);
+   else if(selectedPicks.length<currentLevel)selectedPicks.push(n);
+   updateSelected();renderNumberPad();
+  });
+  pad.appendChild(b);
+ }
+}
+function updateSelected(){}
+function renderLevels(){
+ $('levelGrid').innerHTML='';
+ const unlockedLevel=getUnlocked();
+ for(let i=1;i<=6;i++){
+  const b=document.createElement('button');
+  b.className='level-btn'+(i===currentLevel?' selected':'')+(i>unlockedLevel?' locked':'')+(i<unlockedLevel?' completed':'');
+  b.textContent=i>unlockedLevel?`🔒 ${i}`:`LV ${i}`;
+  b.disabled=i>unlockedLevel;
+  b.addEventListener('click',()=>{if(i<=unlockedLevel){currentLevel=i;streak=0;limit=levelTime();choose();$('message').textContent=`Level ${i} selected. You have ${i} guesses.`;paint();start()}});
+  $('levelGrid').appendChild(b);
+ }
+}
+function tick(now){if(!active)return;remaining=Math.max(0,limit-(now-started)/1000);$('timer').textContent=remaining.toFixed(1);$('bar').style.width=(remaining/limit*100)+'%';if(remaining<=0){timeout();return}raf=requestAnimationFrame(tick)}
+function start(){cancelAnimationFrame(raf);$('playingCard').classList.remove('flipped');limit=levelTime();remaining=limit;started=performance.now();active=true;$('timer').textContent=limit.toFixed(1);$('timer').style.fontSize='';document.querySelector('.timer-caption').textContent='seconds remaining';$('bar').style.width='100%';selectedPicks=[];$('guessBtn').disabled=true;$('nextBtn').disabled=true;$('revealedNumber').innerHTML='<span class="revealed-tile">?</span>';renderNumberPad();raf=requestAnimationFrame(tick)}
+function finish(text,good){active=false;cancelAnimationFrame(raf);$('message').textContent=text;$('revealedNumber').innerHTML=[...secretNumbers].sort((a,b)=>a-b).map(n=>`<span class="revealed-tile">${n}</span>`).join('');$('playingCard').classList.add('flipped');$('guessBtn').disabled=true;$('nextBtn').disabled=false;renderNumberPad();$('timer').textContent=remaining.toFixed(1);$('bar').style.width=(remaining/limit*100)+'%';beep(good?880:240);buzz(good?35:[100,50,100]);}
+function record(g,ok,why){rounds.unshift({g,ok,why,secret:secretNumbers.join(', '),level:currentLevel});rounds=rounds.slice(0,8);$('history').innerHTML=rounds.map(r=>`<div class="history-row"><span>LV ${r.level} · Guesses: ${r.g} · Numbers: ${r.secret}</span><strong class="${r.ok?'good':'bad'}">${r.why}</strong></div>`).join('')}
+function submit(){
+ if(!active)return;
+ const picks=[...selectedPicks];
+ if(picks.length<1||picks.length>currentLevel||picks.some(n=>!Number.isInteger(n)||n<1||n>range)||new Set(picks).size!==picks.length){
+  $('message').textContent=`Select all ${currentLevel} required numbers to enable Submit Guess.`;return;
+ }
+ const correctCount=picks.filter(n=>secretNumbers.includes(n)).length;
+ const ok=picks.length===currentLevel&&correctCount===currentLevel;
+ record(picks.join(', '),ok,ok?'Correct':'Miss');
+ if(ok){
+  streak++;best=Math.max(best,streak);localStorage.setItem('ic-best',best);
+  let unlockedLevel=getUnlocked();
+  if(currentLevel===unlockedLevel&&unlockedLevel<6){unlockedLevel++;saveUnlocked(unlockedLevel)}
+  limit=levelTime();finish(`CONGRATULATIONS! All ${currentLevel} numbers are correct! Level ${currentLevel} cleared.${unlockedLevel>currentLevel?' Level '+unlockedLevel+' is now unlocked for range 1–'+range+'!':''}`,true);
+ }else{streak=0;limit=levelTime();finish(`TRY AGAIN! The correct numbers were ${secretNumbers.join(', ')}.`,false)}
+ $('timer').textContent=`You got ${correctCount}/${currentLevel} correct`;
+ $('timer').style.fontSize='clamp(17px,4.5vw,25px)';
+ document.querySelector('.timer-caption').textContent='numbers correct';
+ paint();
+}
+function timeout(){if(!active)return;record('—',false,'Timeout');streak=0;limit=levelTime();remaining=0;finish(`TIME'S UP! TRY AGAIN! The correct numbers were ${secretNumbers.join(', ')}.`,false);paint()}
+function next(){choose();$('message').textContent=`Level ${currentLevel}. Your next card is ready.`;paint();start()}
+$('playingCard').addEventListener('click',()=>{
+ if(!active)return;
+ const pool=Array.from({length:range},(_,i)=>i+1);
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+ selectedPicks=pool.slice(0,currentLevel);
+ renderNumberPad();
+ $('message').textContent=`LUCKY PICK! ${currentLevel} number${currentLevel===1?'':'s'} selected.`;
+ submit();
+});
+$('guessBtn').addEventListener('click',submit);
+$('nextBtn').addEventListener('click',next);
+$('restartBtn').addEventListener('click',()=>{streak=0;currentLevel=1;limit=levelTime();rounds=[];$('history').innerHTML='<div style="color:#777;font-size:14px">No guesses yet.</div>';$('message').textContent='New game. Start at Level 1.';choose();paint();start()});
+$('range').addEventListener('change',e=>{range=Number(e.target.value);streak=0;currentLevel=1;limit=levelTime();rounds=[];$('history').innerHTML='<div style="color:#777;font-size:14px">No guesses yet.</div>';$('message').textContent=`Range 1–${range} selected. Level ${getUnlocked()} is unlocked for this range.`;choose();paint();start()});
+choose();paint();start();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body></html>
